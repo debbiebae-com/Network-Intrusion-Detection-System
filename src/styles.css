@@ -4858,3 +4858,18 @@ button:disabled {
 
 .walkthrough-open .metric-grid,.walkthrough-open .presentation-flow,.walkthrough-open .traffic-layout,.walkthrough-open .rules-grid,.walkthrough-open .detection-list-panel,.walkthrough-open .playbook-panel{transition:box-shadow .18s ease,border-color .18s ease}
 .walkthrough-step-1 .metric-grid,.walkthrough-step-1 .presentation-flow,.walkthrough-step-2 .traffic-layout,.walkthrough-step-3 .rules-grid,.walkthrough-step-4 .detection-list-panel,.walkthrough-step-5 .playbook-panel{outline:2px solid #8fa8c4;outline-offset:4px;border-radius:5px}
+
+/* Visual system refinement: restrained surfaces, clearer hierarchy, no decorative glow */
+:root{--blue:#496b91;--teal:#438f83;--line:#e5e9ef;--line-strong:#d7dee7;--canvas:#f5f6f8}
+.brand-mark{background:#315b82;box-shadow:none;border-radius:7px}
+.brand-mark span{box-shadow:none}
+.nav-button-active{background:#26374d;color:#f7f9fc}
+.sensor-card{background:#1b293d;border-radius:7px;box-shadow:none}
+.sensor-meter span{background:#579b8b}
+.topbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}
+.metric-card,.panel,.presentation-flow{border-radius:7px;box-shadow:none}
+.metric-card:hover{box-shadow:0 2px 8px #1d2d4010;transform:translateY(-1px)}
+.button-primary{background:#456b93;border-color:#456b93;box-shadow:none}
+.button-primary:hover:not(:disabled){background:#385d84;box-shadow:none}
+.rules-intro-card,.response-policy-banner{background:#fafbfc}
+.context-explainer,.walkthrough-panel{border-radius:7px;box-shadow:none}
