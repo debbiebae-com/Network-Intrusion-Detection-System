@@ -246,8 +246,12 @@ function App() {
   const [eventSearch, setEventSearch] = useState('');
   const [severityFilter, setSeverityFilter] = useState('All');
   const [expandedRule, setExpandedRule] = useState(null);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
+  const [walkthroughIndex, setWalkthroughIndex] = useState(0);
+  const [contextNote, setContextNote] = useState('Select a metric, alert, flow, rule, or response step to see why it matters.');
 
   const currentPage = NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
+  const walkthroughTabs = ['overview', 'traffic', 'rules', 'detections', 'response'];
   const guide = GUIDE_COPY[activeTab];
   const activeAlerts = events.filter((event) => IS_ACTIVE(event.status));
   const highAlerts = activeAlerts.filter((event) => event.severity === 'High');
@@ -281,6 +285,7 @@ function App() {
     const page = NAV_ITEMS.find((item) => item.id === id);
     if (!page) return;
     setActiveTab(id);
+    setContextNote(page.note);
     setMobileNavOpen(false);
     addToast(id === activeTab ? `${page.label} already open` : `${page.label} opened`, id === activeTab ? `You are already viewing this section. ${page.note}` : page.note, 'info');
   };
@@ -392,12 +397,15 @@ function App() {
     if (!rule) return;
     const nextEnabled = !rule.enabled;
     setRules((current) => current.map((item) => item.id === ruleId ? { ...item, enabled: nextEnabled } : item));
+    setContextNote(`${rule.name} is now ${nextEnabled ? 'enabled' : 'paused'} in this local demonstration. This changes which sample simulations can raise an alert; it does not update a live IDS engine.`);
     addToast(`Rule ${nextEnabled ? 'enabled' : 'paused'}`, `${rule.name} is ${nextEnabled ? 'active in' : 'excluded from'} the local demo simulation. No IDS engine was changed.`, nextEnabled ? 'success' : 'warning');
   };
 
   const toggleRuleDetails = (ruleId) => {
     const opening = expandedRule !== ruleId;
     setExpandedRule(opening ? ruleId : null);
+    const rule = rules.find((item) => item.id === ruleId);
+    setContextNote(opening && rule ? `${rule.name}: ${rule.description} The signature below shows the conditions a real IDS engine would evaluate.` : 'Rule details are collapsed. Expand a signature to inspect its matching logic and SID.');
     addToast(opening ? 'Signature details expanded' : 'Signature details collapsed', opening
       ? 'The rule text below is an illustrative Suricata-compatible example.'
       : 'The signature panel has been tucked away.', 'info');
@@ -470,6 +478,7 @@ function App() {
 
   const setChartWindow = (range) => {
     setChartRange(range);
+    setContextNote(`The chart is now showing the ${range.toLowerCase()} sample window. Its values are illustrative replay data, not live packet telemetry.`);
     addToast(`${range} window selected`, `The traffic chart is now showing the ${range.toLowerCase()} sample window.`, 'info');
   };
 
@@ -489,6 +498,7 @@ function App() {
     setSelectedResponseId(eventId);
     setModal(null);
     setActiveTab('response');
+    setContextNote('The selected alert is loaded into the response playbook. Review the evidence and simulated actions before treating containment as complete.');
     addToast('Response playbook opened', 'The selected alert is ready for a simulated, analyst-approved response.', 'info');
   };
 
@@ -514,6 +524,7 @@ function App() {
   }[activeTab];
 
   const onMetricClick = (destination, message, filter = 'All') => {
+    setContextNote(message);
     addToast('Metric explained', message, 'info');
     if (destination === 'detections') {
       setEventSearch('');
@@ -532,6 +543,7 @@ function App() {
         trafficFilter={trafficFilter}
         onFilter={(protocol) => {
           setTrafficFilter(protocol);
+          setContextNote(protocol === 'All' ? 'The flow table is showing all sample protocols.' : `The flow table is filtered to ${protocol}. Compare source, destination, and flow summaries to understand the protocol activity.`);
           addToast(`${protocol} traffic selected`, protocol === 'All' ? 'The flow table is showing every sample protocol.' : `The flow table is filtered to ${protocol} sample flows. The protocol mix and totals update with the filter.`, 'info');
         }}
         onRangeChange={setChartWindow}
@@ -551,6 +563,7 @@ function App() {
         severity={severityFilter}
         onSeverity={(level) => {
           setSeverityFilter(level);
+          setContextNote(level === 'All' ? 'All severity levels are visible. Severity helps prioritize review; it does not confirm an intrusion.' : `Only ${level.toLowerCase()} severity alerts are visible. Severity is a prioritization signal, not proof that an attack succeeded.`);
           addToast(`${level} severity filter applied`, level === 'All' ? 'Showing alerts at every severity.' : `Showing only ${level.toLowerCase()} severity alerts; severity does not confirm an intrusion.`, 'info');
         }}
         onOpen={openEvent}
@@ -624,6 +637,9 @@ function App() {
               <Bell size={17} />
               {activeAlerts.length > 0 && <span className="notification-dot" />}
             </button>
+            <button className={`guide-toggle ${walkthroughOpen ? 'is-active' : ''}`} onClick={() => { setWalkthroughOpen(true); setWalkthroughIndex(0); setActiveTab('overview'); setContextNote('Start with the overview, then follow traffic, detection rules, alert review, and response.'); }}>
+              <BookOpen size={15} /><span>Start walkthrough</span>
+            </button>
             <button className={`guide-toggle ${presenterOpen ? 'is-active' : ''}`} onClick={() => {
               const next = !presenterOpen;
               setPresenterOpen(next);
@@ -635,7 +651,7 @@ function App() {
           </div>
         </header>
 
-        <main className="page-shell">
+        <main className={`page-shell ${walkthroughOpen ? 'walkthrough-open' : ''}`}>
           <div className="page-heading">
             <div>
               <div className="eyebrow"><span className="eyebrow-dot" /> NETWORK IDS <span className="eyebrow-separator">/</span> SIMULATION WORKSPACE</div>
@@ -657,6 +673,26 @@ function App() {
 
           {activeTab === 'overview' && <PresentationFlow onClick={navigate} />}
           {renderPage()}
+          <section className="context-explainer" id="context-explainer" aria-live="polite">
+            <div className="context-explainer-heading">
+              <span className="context-kicker">CONTEXTUAL EXPLANATION</span>
+              <span className="context-section-name">{currentPage.label}</span>
+            </div>
+            <div className="context-explainer-grid">
+              <div><strong>What you’re viewing</strong><p>{PAGE_DESCRIPTIONS[activeTab]}</p></div>
+              <div><strong>What it does</strong><p>{activeTab === 'traffic' ? 'Presents sample network-flow metadata so you can inspect endpoints, protocols, and outcomes.' : activeTab === 'detections' ? 'Collects rule matches into an alert queue for investigation and status tracking.' : activeTab === 'rules' ? 'Shows example signatures and lets you enable, pause, draft, and export demo rules.' : activeTab === 'response' ? 'Connects an alert to a visible, auditable response sequence using simulated actions.' : 'Summarizes sample network activity and connects each stage of the IDS workflow.'}</p></div>
+              <div><strong>How it works</strong><p>{activeTab === 'traffic' ? 'Generated flow records are replayed locally; no packets are captured.' : activeTab === 'detections' ? 'Each sample alert includes a rule ID, severity, source, destination, and analyst status.' : activeTab === 'rules' ? 'The UI evaluates enabled example rules during local threat simulations; it does not load them into an IDS engine.' : activeTab === 'response' ? 'Selecting an alert fills a playbook preview; running it updates only the demo state and audit log.' : 'Sample counters, flows, and alerts illustrate the observe → detect → investigate → respond loop.'}</p></div>
+              <div><strong>Why it matters</strong><p>{activeTab === 'traffic' ? 'Traffic context helps distinguish routine connections from patterns worth investigating.' : activeTab === 'detections' ? 'Evidence and analyst review reduce the risk of treating every rule match as a confirmed breach.' : activeTab === 'rules' ? 'Readable rules make detection logic easier to validate, tune, and explain.' : activeTab === 'response' ? 'Human review and an audit trail keep response decisions proportionate and accountable.' : 'A clear workflow helps explain how an IDS supports security teams without overstating what an alert proves.'}</p></div>
+            </div>
+            <div className="context-presenter-line"><span>Presentation note</span><p>{guide.say}</p></div>
+            <div className="context-latest-note"><strong>Latest interaction</strong><span>{contextNote}</span></div>
+          </section>
+          {walkthroughOpen && <section className="walkthrough-panel" aria-label="Guided walkthrough">
+            <div className="walkthrough-topline"><div><span className="context-kicker">GUIDED WALKTHROUGH</span><h2>{['Understand the overview','Inspect sample traffic','Explore detection rules','Review an alert','Follow the response'][walkthroughIndex]}</h2></div><button className="walkthrough-close" onClick={() => setWalkthroughOpen(false)}>Exit walkthrough <X size={14} /></button></div>
+            <div className="walkthrough-progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow={walkthroughIndex + 1}><span style={{ width: `${((walkthroughIndex + 1) / 5) * 100}%` }} /></div>
+            <div className="walkthrough-step-copy"><span>STEP {String(walkthroughIndex + 1).padStart(2, '0')} OF 05</span><p>{['Start here to understand the full detection-to-response loop and the sample metrics.','Inspect the generated flows. Compare protocol, source, destination, and whether a sample rule flagged the flow.','Open a signature to see the matching conditions. Toggle a rule to understand how enabled rules affect local simulations.','Open an alert to review its evidence, severity, rule ID, and suggested analyst check.','Select an incident and run the playbook to see the simulated containment and audit trail.'][walkthroughIndex]}</p></div>
+            <div className="walkthrough-actions"><button className="button button-secondary" disabled={walkthroughIndex === 0} onClick={() => { const i = walkthroughIndex - 1; setWalkthroughIndex(i); setActiveTab(['overview','traffic','rules','detections','response'][i]); }}>Previous</button><span>{walkthroughIndex + 1} / 5</span><button className="button button-primary" onClick={() => { if (walkthroughIndex === 4) { setWalkthroughOpen(false); addToast('Walkthrough completed','You have reached the response stage. Explore any section again at your own pace.','success'); } else { const i = walkthroughIndex + 1; setWalkthroughIndex(i); setActiveTab(['overview','traffic','rules','detections','response'][i]); setContextNote('Follow the highlighted section and interact with its sample controls to explore the workflow.'); } }}>{walkthroughIndex === 4 ? 'Finish walkthrough' : 'Next step'} <ArrowRight size={14} /></button></div>
+          </section>}
           <footer className="app-footer">
             <span><span className="footer-live-dot" /> Local prototype · sample data only</span>
             <button onClick={() => addToast('About this prototype', 'The interface demonstrates a network IDS workflow. Live packet capture, rule loading, and firewall actions are not connected.', 'info')}><CircleHelp size={13} /> What is simulated?</button>
