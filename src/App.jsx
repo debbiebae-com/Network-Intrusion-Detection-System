@@ -187,31 +187,31 @@ const GUIDE_COPY = {
   overview: {
     label: '01 · THE BIG PICTURE', title: 'Start with the detection loop',
     intro: 'A network IDS observes traffic at a boundary, compares it with detection logic, and gives an analyst evidence to act on.',
-    say: '“This is a network intrusion detection system. It watches traffic, flags patterns that match a rule, and helps an analyst decide what to do next.”',
+    say: 'Sentinel demonstrates the network intrusion detection workflow. It follows sample traffic, identifies patterns that match detection rules, and gives an analyst the evidence needed to decide what happens next.',
     points: ['The sensor is positioned where network traffic can be observed.', 'Rules turn recognizable patterns into alerts.', 'Response is a separate, deliberate step—not an automatic assumption.'],
   },
   traffic: {
     label: '02 · SEE THE SIGNAL', title: 'Explain what the sensor sees',
     intro: 'A sensor can inspect packet and flow metadata at a network tap or mirror port without being an endpoint agent.',
-    say: '“Here the sensor is replaying sample flows. Notice that an IDS sees connections and protocol clues; a single unusual packet is not automatically an incident.”',
+    say: 'The sensor view presents generated network flows with their source, destination, protocol, and outcome. A suspicious pattern is a signal to investigate, not automatic proof of an incident.',
     points: ['Traffic enters through a monitored network boundary.', 'The flow table shows source, destination, protocol, and a short summary.', 'This prototype replays examples; it does not capture live traffic.'],
   },
   detections: {
     label: '03 · UNDERSTAND AN ALERT', title: 'Show why a detection fired',
     intro: 'An alert should carry enough context for a person to validate the signal instead of treating every match as a confirmed breach.',
-    say: '“An alert tells us which rule matched, what endpoints were involved, and why it matters. We still investigate before calling it an intrusion.”',
+    say: 'Each detection connects a rule match to the affected endpoints, severity, and supporting context. Analyst review determines whether the signal represents a genuine security incident.',
     points: ['Severity helps prioritize; it is not a verdict.', 'The rule ID links an alert to its detection logic.', 'Investigating and resolving are explicit analyst decisions.'],
   },
   rules: {
     label: '04 · MAKE DETECTION EXPLAINABLE', title: 'Connect behavior to a rule',
     intro: 'Signatures describe observable patterns. In a real sensor, validated rules are loaded into a detection engine such as Suricata or Snort.',
-    say: '“This is an example Suricata-style signature. It has a message, matching conditions, and a unique SID. Turning it on here only changes the demo.”',
+    say: 'Detection rules describe observable network behavior through matching conditions and a unique signature identifier. These examples illustrate Suricata-style logic and only affect this demonstration.',
     points: ['A rule states what to match and what alert to raise.', 'Thresholds help reduce noisy one-off matches.', 'This UI does not load rules into a live IDS engine.'],
   },
   response: {
     label: '05 · CLOSE THE LOOP', title: 'Contain with a human in control',
     intro: 'A detection system can feed a response workflow. Keep response actions visible, auditable, and proportionate to confidence.',
-    say: '“The playbook is a safe simulation. A production system would integrate with approved firewall or endpoint controls and record every action.”',
+    say: 'The response playbook connects an investigated alert to a controlled sequence of enrichment, containment planning, analyst notification, and evidence preservation. Every action here is simulated and recorded locally.',
     points: ['Triage the alert and check the evidence.', 'Choose a documented containment or notification step.', 'Record the outcome so another analyst can follow the decision.'],
   },
 };
@@ -637,7 +637,7 @@ function App() {
               <Bell size={17} />
               {activeAlerts.length > 0 && <span className="notification-dot" />}
             </button>
-            <button className={`guide-toggle ${walkthroughOpen ? 'is-active' : ''}`} onClick={() => { setWalkthroughOpen(true); setWalkthroughIndex(0); setActiveTab('overview'); setContextNote('Start with the overview, then follow traffic, detection rules, alert review, and response.'); }}>
+            <button className={`guide-toggle ${walkthroughOpen ? 'is-active' : ''}`} onClick={() => { setWalkthroughOpen(true); setWalkthroughIndex(0); setActiveTab('overview'); setPresenterOpen(true); setContextNote('The guided presentation is active. Follow each section and its accompanying explanation.'); }}>
               <BookOpen size={15} /><span>Start walkthrough</span>
             </button>
             <button className={`guide-toggle ${presenterOpen ? 'is-active' : ''}`} onClick={() => {
@@ -690,7 +690,8 @@ function App() {
           {walkthroughOpen && <section className="walkthrough-panel" aria-label="Guided walkthrough">
             <div className="walkthrough-topline"><div><span className="context-kicker">GUIDED WALKTHROUGH</span><h2>{['Understand the overview','Inspect sample traffic','Explore detection rules','Review an alert','Follow the response'][walkthroughIndex]}</h2></div><button className="walkthrough-close" onClick={() => setWalkthroughOpen(false)}>Exit walkthrough <X size={14} /></button></div>
             <div className="walkthrough-progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow={walkthroughIndex + 1}><span style={{ width: `${((walkthroughIndex + 1) / 5) * 100}%` }} /></div>
-            <div className="walkthrough-step-copy"><span>STEP {String(walkthroughIndex + 1).padStart(2, '0')} OF 05</span><p>{['Start here to understand the full detection-to-response loop and the sample metrics.','Inspect the generated flows. Compare protocol, source, destination, and whether a sample rule flagged the flow.','Open a signature to see the matching conditions. Toggle a rule to understand how enabled rules affect local simulations.','Open an alert to review its evidence, severity, rule ID, and suggested analyst check.','Select an incident and run the playbook to see the simulated containment and audit trail.'][walkthroughIndex]}</p></div>
+            <div className="walkthrough-step-copy"><span>STEP {String(walkthroughIndex + 1).padStart(2, '0')} OF 05</span><p>{['The overview brings the monitoring workspace together. Sample counters, traffic trends, detection activity, and enabled rules provide a quick view of the network security workflow.','The traffic view presents generated network flows. Compare source and destination addresses, protocols, and flow outcomes to understand what the sensor observes.','Detection rules describe the network patterns that can raise alerts. Each example includes a severity, description, signature, and unique SID.','The detection queue connects a rule match with its severity, endpoints, and supporting evidence. Review the alert context before deciding how it should be handled.','The response workspace turns an investigated alert into a visible playbook. Enrichment, containment planning, notification, and evidence preservation are demonstrated as local simulated actions.'][walkthroughIndex]}</p></div>
+            <div className="walkthrough-presenter-notes"><div className="walkthrough-notes-heading"><BookOpen size={14}/><span>ON-SCREEN PRESENTATION</span></div><h3>{GUIDE_COPY[walkthroughTabs[walkthroughIndex]].title}</h3><p>{GUIDE_COPY[walkthroughTabs[walkthroughIndex]].say}</p><ul>{GUIDE_COPY[walkthroughTabs[walkthroughIndex]].points.map((point) => <li key={point}>{point}</li>)}</ul></div>
             <div className="walkthrough-actions"><button className="button button-secondary" disabled={walkthroughIndex === 0} onClick={() => { const i = walkthroughIndex - 1; setWalkthroughIndex(i); setActiveTab(['overview','traffic','rules','detections','response'][i]); }}>Previous</button><span>{walkthroughIndex + 1} / 5</span><button className="button button-primary" onClick={() => { if (walkthroughIndex === 4) { setWalkthroughOpen(false); addToast('Walkthrough completed','You have reached the response stage. Explore any section again at your own pace.','success'); } else { const i = walkthroughIndex + 1; setWalkthroughIndex(i); setActiveTab(['overview','traffic','rules','detections','response'][i]); setContextNote('Follow the highlighted section and interact with its sample controls to explore the workflow.'); } }}>{walkthroughIndex === 4 ? 'Finish walkthrough' : 'Next step'} <ArrowRight size={14} /></button></div>
           </section>}
           <footer className="app-footer">
@@ -1163,7 +1164,7 @@ function PresenterDrawer({ activeTab, guide, onClose, onNavigate, onCopy }) {
       <div className="presenter-progress"><span style={{ width: `${((currentIndex + 1) / NAV_ITEMS.length) * 100}%` }} /></div>
       <div className="presenter-section-count">SECTION {String(currentIndex + 1).padStart(2, '0')} <span>OF {String(NAV_ITEMS.length).padStart(2, '0')}</span></div>
       <h2>{guide.title}</h2><p className="presenter-intro">{guide.intro}</p>
-      <div className="presenter-say-card"><div className="presenter-say-title"><span className="quote-mark">“</span> SAY THIS</div><p>{guide.say}</p><button onClick={onCopy}>Copy speaker note <span><Check size={12} /></span></button></div>
+      <div className="presenter-say-card"><div className="presenter-say-title"><span className="quote-mark"><BookOpen size={13} /></span> SYSTEM NARRATIVE</div><p>{guide.say}</p><button onClick={onCopy}>Copy explanation <span><Check size={12} /></span></button></div>
       <div className="presenter-talking-points"><div className="panel-overline">KEY POINTS</div>{guide.points.map((point, index) => <div className="talking-point" key={point}><span>{String(index + 1).padStart(2, '0')}</span><p>{point}</p></div>)}</div>
       <div className="presenter-nav"><button className="presenter-prev" onClick={() => onNavigate(previousTab.id)}><ArrowDownLeft size={14} /> Previous</button><button className="presenter-next" onClick={() => onNavigate(nextTab.id)}><span>Next: {nextTab.label}</span><ArrowRight size={14} /></button></div>
       <div className="presenter-footnote"><Sparkles size={13} /><span>This walkthrough is designed to explain the workflow, not claim a live security deployment.</span></div>
