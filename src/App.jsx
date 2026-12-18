@@ -675,7 +675,7 @@ function App() {
   };
 
   return (
-    <div className="app-shell">
+    <div className="app-shell theme-dark">
       <Sidebar
         activeTab={activeTab}
         activeAlerts={activeAlerts.length}
@@ -710,7 +710,7 @@ function App() {
           </div>
         </header>
 
-        <main className={`page-shell theme-dark ${walkthroughOpen ? `walkthrough-open walkthrough-step-${walkthroughIndex + 1}` : ''}`}>
+        <main className={`page-shell ${walkthroughOpen ? `walkthrough-open walkthrough-step-${walkthroughIndex + 1}` : ''}`}>
           <div className="page-heading">
             <div>
               <div className="eyebrow"><span className="eyebrow-dot" /> NETWORK IDS <span className="eyebrow-separator">/</span> SIMULATION WORKSPACE</div>
