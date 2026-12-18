@@ -5179,3 +5179,39 @@ button:disabled {
 .app-shell.theme-dark .walkthrough-step-4 .detection-list-panel {
   scroll-margin-top: 96px;
 }
+
+
+/* Presenter notes: make the guided action and its result explicit. */
+.app-shell.theme-dark .presenter-action-card {
+  margin: 18px 0 20px;
+  padding: 15px 16px;
+  border: 1px solid #32665f;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #142d35, #122333);
+}
+.app-shell.theme-dark .presenter-action-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #75d9c5;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+.app-shell.theme-dark .presenter-action-pulse {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+  background: #55d4bd;
+  box-shadow: 0 0 0 4px #55d4bd20;
+}
+.app-shell.theme-dark .presenter-action-card p {
+  margin: 10px 0 0;
+  color: #d6e6eb;
+  font-size: 12px;
+  line-height: 1.65;
+}
+@media (max-width: 700px) {
+  .app-shell.theme-dark .presenter-action-card { padding: 12px; }
+}
