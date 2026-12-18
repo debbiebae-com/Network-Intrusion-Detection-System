@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -262,6 +262,14 @@ function App() {
   const responseEvent = events.find((event) => event.id === selectedResponseId)
     || events.find((event) => IS_ACTIVE(event.status))
     || events[0];
+  const walkthroughIncident = events.find((event) => event.id === walkthroughEventId) || events[0];
+
+  useEffect(() => {
+    if (!walkthroughOpen) return;
+    const targets = ['.metric-grid', '.packet-panel', '.rules-grid .rule-card', '.detection-list-panel', '.playbook-panel'];
+    const target = document.querySelector(targets[walkthroughIndex]);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [walkthroughOpen, walkthroughIndex, activeTab, walkthroughEventId]);
 
   const visibleEvents = useMemo(() => events.filter((event) => {
     const term = eventSearch.trim().toLowerCase();
@@ -560,17 +568,14 @@ function App() {
       setContextNote('The overview summarizes the sample incident created for this guided run.');
     } else if (nextIndex === 1) {
       setTrafficFilter('SSH');
-      const samplePacket = packets.find((packet) => packet.eventId === walkthroughEventId);
-      if (samplePacket) setModal({ type: 'packet', packet: samplePacket });
-      setContextNote('The SSH filter is active and the generated flow inspector is open. Source, destination, protocol, and flagged outcome are visible together.');
+      setContextNote('The SSH filter is active. The matching flow is highlighted in the packet stream so its endpoints, protocol, timing, and detection outcome can be compared in context.');
     } else if (nextIndex === 2) {
       setExpandedRule('1001001');
       setContextNote('The SSH brute-force signature is expanded. SID 1001001 is the rule linked to the sample alert.');
     } else if (nextIndex === 3) {
       setSeverityFilter('High');
       setEventSearch('');
-      setContextNote('High-severity alerts are in view. The newly generated SSH event is opened so its endpoints, rule ID, and explanation can be inspected.');
-      if (walkthroughEventId) setModal({ type: 'event', eventId: walkthroughEventId });
+      setContextNote('High-severity alerts are in view. The generated SSH detection is highlighted in the queue so its source, destination, matched rule, and analyst status can be reviewed in context.');
     } else {
       setSelectedResponseId(walkthroughEventId);
       setContextNote('The same SSH incident is loaded into the response playbook. All containment and audit actions remain simulated.');
@@ -705,7 +710,7 @@ function App() {
           </div>
         </header>
 
-        <main className={`page-shell ${walkthroughOpen ? `walkthrough-open walkthrough-step-${walkthroughIndex + 1}` : ''}`}>
+        <main className={`page-shell theme-dark ${walkthroughOpen ? `walkthrough-open walkthrough-step-${walkthroughIndex + 1}` : ''}`}>
           <div className="page-heading">
             <div>
               <div className="eyebrow"><span className="eyebrow-dot" /> NETWORK IDS <span className="eyebrow-separator">/</span> SIMULATION WORKSPACE</div>
@@ -745,6 +750,14 @@ function App() {
             <div className="walkthrough-topline"><div><span className="context-kicker">GUIDED WALKTHROUGH</span><h2>{['Understand the overview','Inspect sample traffic','Explore detection rules','Review an alert','Follow the response'][walkthroughIndex]}</h2></div><button className="walkthrough-close" onClick={() => setWalkthroughOpen(false)}>Exit walkthrough <X size={14} /></button></div>
             <div className="walkthrough-progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow={walkthroughIndex + 1}><span style={{ width: `${((walkthroughIndex + 1) / 5) * 100}%` }} /></div>
             <div className="walkthrough-step-copy"><span>STEP {String(walkthroughIndex + 1).padStart(2, '0')} OF 05 · ONE INCIDENT, END TO END</span><p>{['A fresh SSH brute-force sample has been created. The overview connects the traffic signal, matching rule, alert, and response workflow that will be followed in this presentation.','The traffic view is filtered to SSH and the generated flow inspector opens automatically. Source, destination, protocol, and flagged outcome are presented together.','The SSH brute-force rule is expanded automatically. Its threshold condition and SID 1001001 explain why repeated failed connection attempts create a detection.','The generated SSH alert is opened automatically. Its severity, source and destination, matched rule, and explanation connect the traffic evidence to an analyst decision.','The same SSH incident is selected in the response queue. The playbook presents enrichment, containment planning, analyst notification, and evidence preservation; running it changes only local demo state.'][walkthroughIndex]}</p></div>
+            <section className="walkthrough-deep-dive" aria-live="polite">
+              <div className="walkthrough-deep-dive-head"><span>INCIDENT DEEP DIVE</span><strong>{walkthroughIncident?.id || 'SAMPLE INCIDENT'} · {walkthroughIncident?.severity || 'HIGH'} PRIORITY</strong></div>
+              {walkthroughIndex === 0 && <><h3>One signal, five connected stages</h3><p>The same SSH activity is followed from the sensor boundary to a rule match, alert triage, and a controlled response plan. Each stage adds context; none independently proves that an account was compromised.</p><div className="walkthrough-evidence-grid"><div><small>SOURCE</small><strong>{walkthroughIncident?.src}</strong></div><div><small>DESTINATION</small><strong>{walkthroughIncident?.dst}:{walkthroughIncident?.dstPort}</strong></div><div><small>PROTOCOL</small><strong>{walkthroughIncident?.protocol}</strong></div><div><small>RULE ID</small><strong>SID {walkthroughIncident?.ruleId}</strong></div></div></>}
+              {walkthroughIndex === 1 && <><h3>Traffic evidence · connection pattern</h3><p>{walkthroughIncident?.detail} The flow metadata establishes who communicated, which service was targeted, and why the sensor marked the sample for review.</p><div className="walkthrough-evidence-grid"><div><small>SOURCE ADDRESS</small><strong>{walkthroughIncident?.src}:{walkthroughIncident?.srcPort}</strong></div><div><small>DESTINATION</small><strong>{walkthroughIncident?.dst}:{walkthroughIncident?.dstPort}</strong></div><div><small>TRANSPORT</small><strong>{walkthroughIncident?.protocol} / TCP</strong></div><div><small>OBSERVED RESULT</small><strong>Flagged sample</strong></div></div><p className="walkthrough-caveat">Metadata is not packet payload. This prototype uses generated records and does not capture or transmit network traffic.</p></>}
+              {walkthroughIndex === 2 && <><h3>Detection logic · why the rule matched</h3><p>{walkthroughIncident?.explanation}</p><div className="walkthrough-rule-logic"><span>SID 1001001</span><strong>Track failed SSH attempts by source</strong><code>{walkthroughIncident?.signature || 'alert tcp $EXTERNAL_NET any -> $HOME_NET 22 (detection_filter:track by_src, count 6, seconds 60; sid:1001001;)'}</code><small>Interpretation: six or more matching attempts within sixty seconds trigger an alert in this illustrative rule. The signature is displayed for learning; it is not loaded into Suricata or Snort.</small></div></>}
+              {walkthroughIndex === 3 && <><h3>Alert triage · evidence before conclusion</h3><p>{walkthroughIncident?.detail}</p><div className="walkthrough-evidence-grid"><div><small>SEVERITY</small><strong>{walkthroughIncident?.severity}</strong></div><div><small>CONFIDENCE</small><strong>{walkthroughIncident?.confidence}</strong></div><div><small>STATUS</small><strong>{walkthroughIncident?.status}</strong></div><div><small>MATCHED SIGNATURE</small><strong>SID {walkthroughIncident?.ruleId}</strong></div></div><div className="walkthrough-analyst-check"><strong>Analyst validation</strong><span>Confirm whether SSH should be internet-facing, correlate failed logins with authentication logs, verify the source against approved scanners, and check for successful sessions after the failures.</span></div></>}
+              {walkthroughIndex === 4 && <><h3>Response plan · controlled and auditable</h3><p>{walkthroughIncident?.recommendation}</p><ol className="walkthrough-response-list"><li><strong>Enrich source</strong><span>Review reputation, prior activity, and asset context.</span></li><li><strong>Containment decision</strong><span>Assess a temporary edge block only after validating the source and business impact.</span></li><li><strong>Notify analyst</strong><span>Record the incident summary, severity, and decision owner.</span></li><li><strong>Preserve evidence</strong><span>Retain the alert, flow metadata, signature ID, and investigation notes.</span></li></ol><p className="walkthrough-caveat">The playbook can update local demonstration state only. No firewall, endpoint, or network control is connected.</p></>}
+            </section>
             <div className="walkthrough-presenter-notes"><div className="walkthrough-notes-heading"><BookOpen size={14}/><span>ON-SCREEN PRESENTATION</span></div><h3>{GUIDE_COPY[walkthroughTabs[walkthroughIndex]].title}</h3><p>{GUIDE_COPY[walkthroughTabs[walkthroughIndex]].say}</p><ul>{GUIDE_COPY[walkthroughTabs[walkthroughIndex]].points.map((point) => <li key={point}>{point}</li>)}</ul></div>
             <div className="walkthrough-actions"><button className="button button-secondary" disabled={walkthroughIndex === 0} onClick={() => setWalkthroughScene(walkthroughIndex - 1)}>Previous</button><span>{walkthroughIndex + 1} / 5</span><button className="button button-primary" onClick={() => { if (walkthroughIndex === 4) { setWalkthroughOpen(false); setModal(null); addToast('Walkthrough completed','The SSH sample has been followed from observation through analyst review to the simulated response plan. Explore any section again at your own pace.','success'); } else { setWalkthroughScene(walkthroughIndex + 1); } }}>{walkthroughIndex === 4 ? 'Finish walkthrough' : 'Continue to next scene'} <ArrowRight size={14} /></button></div>
           </section>}
@@ -1023,7 +1036,7 @@ function TrafficPage({ packets, total, range, streamRunning, trafficFilter, onFi
 
       <section className="panel packet-panel">
         <div className="panel-heading packet-heading"><div><div className="panel-overline">FLOW INSPECTOR</div><h2>Sample packet stream</h2><p>Click a flow to see what an analyst can inspect</p></div><div className="packet-controls">
-          <div className="protocol-filter" role="group" aria-label="Filter packet protocol">{['All', 'TCP', 'DNS', 'HTTPS', 'HTTP'].map((protocol) => <button key={protocol} className={trafficFilter === protocol ? 'active' : ''} onClick={() => onFilter(protocol)}>{protocol}</button>)}</div>
+          <div className="protocol-filter" role="group" aria-label="Filter packet protocol">{['All', 'SSH', 'TCP', 'DNS', 'HTTPS', 'HTTP'].map((protocol) => <button key={protocol} className={trafficFilter === protocol ? 'active' : ''} onClick={() => onFilter(protocol)}>{protocol}</button>)}</div>
           <button className="button button-primary button-small" onClick={onReplay} disabled={!streamRunning}><Play size={13} /> Replay one flow</button>
         </div></div>
         <div className="packet-table-wrap"><div className="packet-table packet-table-head"><span>TIME</span><span>PROTOCOL</span><span>SOURCE</span><span>DESTINATION</span><span>FLOW SUMMARY</span><span>RESULT</span><span /></div>
