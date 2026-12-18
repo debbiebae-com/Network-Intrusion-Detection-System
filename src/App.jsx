@@ -249,6 +249,7 @@ function App() {
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
   const [walkthroughIndex, setWalkthroughIndex] = useState(0);
   const [walkthroughEventId, setWalkthroughEventId] = useState(null);
+  const [walkthroughActionNote, setWalkthroughActionNote] = useState('Ready to begin the guided incident walkthrough.');
   const [contextNote, setContextNote] = useState('Select a metric, alert, flow, rule, or response step to see why it matters.');
 
   const currentPage = NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
@@ -551,6 +552,7 @@ function App() {
     setSelectedResponseId(eventId);
     setModal(null);
     setSelectedScenario('ssh');
+    setWalkthroughActionNote('ACTION COMPLETED · A new SSH brute-force sample has been generated. The same incident will now be followed through each stage.');
     setContextNote('A fresh SSH brute-force sample is being generated. The walkthrough will carry this same incident through traffic inspection, rule matching, analyst review, and simulated response.');
     simulateThreat('ssh', true, true);
   };
@@ -565,20 +567,28 @@ function App() {
       setTrafficFilter('All');
       setSeverityFilter('All');
       setExpandedRule(null);
+      setWalkthroughActionNote('ACTION · The overview is ready. The generated incident is the reference point for every scene that follows.');
       setContextNote('The overview summarizes the sample incident created for this guided run.');
     } else if (nextIndex === 1) {
       setTrafficFilter('SSH');
+      setWalkthroughActionNote('ACTION COMPLETED · The traffic table is filtered to SSH and the walkthrough incident is highlighted. Read the source, destination, service port, and flagged outcome together.');
       setContextNote('The SSH filter is active. The matching flow is highlighted in the packet stream so its endpoints, protocol, timing, and detection outcome can be compared in context.');
     } else if (nextIndex === 2) {
       setExpandedRule('1001001');
+      setWalkthroughActionNote('ACTION COMPLETED · Detection rule SID 1001001 is expanded. The signature and threshold are now visible beside the incident context.');
       setContextNote('The SSH brute-force signature is expanded. SID 1001001 is the rule linked to the sample alert.');
     } else if (nextIndex === 3) {
       setSeverityFilter('High');
       setEventSearch('');
+      setEvents((current) => current.map((event) => event.id === walkthroughEventId ? { ...event, status: 'Investigating' } : event));
+      setResponseLogs((current) => [{ time: new Date().toLocaleTimeString('en-GB', { hour12: false }), title: 'Analyst review started', detail: `Walkthrough incident ${walkthroughEventId} moved to Investigating`, type: 'review' }, ...current]);
+      setWalkthroughActionNote('ACTION COMPLETED · The walkthrough alert has been moved to Investigating. This models an analyst accepting the alert for review; it does not declare the activity a confirmed compromise.');
       setContextNote('High-severity alerts are in view. The generated SSH detection is highlighted in the queue so its source, destination, matched rule, and analyst status can be reviewed in context.');
     } else {
       setSelectedResponseId(walkthroughEventId);
+      setWalkthroughActionNote('ACTION RUNNING · The incident is selected and the simulated response playbook is being executed. Review the audit trail to see the recorded outcome.');
       setContextNote('The same SSH incident is loaded into the response playbook. All containment and audit actions remain simulated.');
+      runPlaybook();
     }
   };
 
@@ -773,6 +783,9 @@ function App() {
       {presenterOpen && <PresenterDrawer
         activeTab={activeTab}
         guide={guide}
+        walkthroughOpen={walkthroughOpen}
+        walkthroughIndex={walkthroughIndex}
+        actionNote={walkthroughActionNote}
         onClose={() => { setPresenterOpen(false); addToast('Presenter guide closed', 'The walkthrough notes are hidden; the dashboard remains unchanged.', 'info'); }}
         onNavigate={navigate}
         onCopy={copySpeakerNote}
@@ -1223,7 +1236,7 @@ function ResponsePage({ events, responseEvent, logs, autoContain, onAutoContain,
   );
 }
 
-function PresenterDrawer({ activeTab, guide, onClose, onNavigate, onCopy }) {
+function PresenterDrawer({ activeTab, guide, walkthroughOpen, walkthroughIndex, actionNote, onClose, onNavigate, onCopy }) {
   const currentIndex = NAV_ITEMS.findIndex((item) => item.id === activeTab);
   const nextTab = NAV_ITEMS[(currentIndex + 1) % NAV_ITEMS.length];
   const previousTab = NAV_ITEMS[(currentIndex - 1 + NAV_ITEMS.length) % NAV_ITEMS.length];
@@ -1234,6 +1247,7 @@ function PresenterDrawer({ activeTab, guide, onClose, onNavigate, onCopy }) {
       <div className="presenter-section-count">SECTION {String(currentIndex + 1).padStart(2, '0')} <span>OF {String(NAV_ITEMS.length).padStart(2, '0')}</span></div>
       <h2>{guide.title}</h2><p className="presenter-intro">{guide.intro}</p>
       <div className="presenter-say-card"><div className="presenter-say-title"><span className="quote-mark"><BookOpen size={13} /></span> SYSTEM NARRATIVE</div><p>{guide.say}</p><button onClick={onCopy}>Copy explanation <span><Check size={12} /></span></button></div>
+      {walkthroughOpen && <div className="presenter-action-card"><div className="presenter-action-heading"><span className="presenter-action-pulse" /> LIVE WALKTHROUGH · STEP {String(walkthroughIndex + 1).padStart(2, '0')}</div><p>{actionNote}</p></div>}
       <div className="presenter-talking-points"><div className="panel-overline">KEY POINTS</div>{guide.points.map((point, index) => <div className="talking-point" key={point}><span>{String(index + 1).padStart(2, '0')}</span><p>{point}</p></div>)}</div>
       <div className="presenter-nav"><button className="presenter-prev" onClick={() => onNavigate(previousTab.id)}><ArrowDownLeft size={14} /> Previous</button><button className="presenter-next" onClick={() => onNavigate(nextTab.id)}><span>Next: {nextTab.label}</span><ArrowRight size={14} /></button></div>
       <div className="presenter-footnote"><Sparkles size={13} /><span>This walkthrough is designed to explain the workflow, not claim a live security deployment.</span></div>
