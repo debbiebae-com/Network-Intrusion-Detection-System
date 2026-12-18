@@ -524,8 +524,6 @@ function App() {
     response: 'Run demo playbook',
   }[activeTab];
 
-  const walkthroughTabs = ['overview', 'traffic', 'rules', 'detections', 'response'];
-
   const startWalkthrough = () => {
     const eventId = `EVT-${1043 + simulationCount}`;
     const sshRule = rules.find((rule) => rule.id === '1001001');
