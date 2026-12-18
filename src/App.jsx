@@ -297,7 +297,7 @@ function App() {
     addToast('Simulation lab ready', 'Choose a sample threat to see a rule match flow through the prototype.', 'info');
   };
 
-  const simulateThreat = (scenarioOverride = selectedScenario, forceMatch = false) => {
+  const simulateThreat = (scenarioOverride = selectedScenario, forceMatch = false, forceManualReview = false) => {
     const scenario = SCENARIOS.find((item) => item.id === scenarioOverride) || SCENARIOS[0];
     const idNumber = 1043 + simulationCount;
     const eventId = `EVT-${idNumber}`;
@@ -317,7 +317,7 @@ function App() {
       addToast('No alert raised', `${scenario.ruleName} is paused, so the sample flow was observed but did not create an alert. Re-enable the rule to test a match.`, 'warning');
       return;
     }
-    const automaticallyContained = autoContain && scenario.severity === 'High';
+    const automaticallyContained = !forceManualReview && autoContain && scenario.severity === 'High';
     const event = {
       id: eventId,
       title: scenario.id === 'dns' ? 'Unusual DNS beacon interval' : scenario.id === 'scan' ? 'Port sweep across protected subnet' : 'SSH brute-force attempt',
@@ -531,6 +531,7 @@ function App() {
       setRules((current) => current.map((rule) => rule.id === '1001001' ? { ...rule, enabled: true } : rule));
     }
     setWalkthroughEventId(eventId);
+    setAutoContain(false);
     setWalkthroughIndex(0);
     setWalkthroughOpen(true);
     setPresenterOpen(true);
@@ -543,7 +544,7 @@ function App() {
     setModal(null);
     setSelectedScenario('ssh');
     setContextNote('A fresh SSH brute-force sample is being generated. The walkthrough will carry this same incident through traffic inspection, rule matching, analyst review, and simulated response.');
-    simulateThreat('ssh', true);
+    simulateThreat('ssh', true, true);
   };
 
   const setWalkthroughScene = (index) => {
