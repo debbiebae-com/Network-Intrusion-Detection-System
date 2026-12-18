@@ -248,6 +248,7 @@ function App() {
   const [expandedRule, setExpandedRule] = useState(null);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
   const [walkthroughIndex, setWalkthroughIndex] = useState(0);
+  const [walkthroughEventId, setWalkthroughEventId] = useState(null);
   const [contextNote, setContextNote] = useState('Select a metric, alert, flow, rule, or response step to see why it matters.');
 
   const currentPage = NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
@@ -296,13 +297,13 @@ function App() {
     addToast('Simulation lab ready', 'Choose a sample threat to see a rule match flow through the prototype.', 'info');
   };
 
-  const simulateThreat = () => {
-    const scenario = SCENARIOS.find((item) => item.id === selectedScenario) || SCENARIOS[0];
+  const simulateThreat = (scenarioOverride = selectedScenario, forceMatch = false) => {
+    const scenario = SCENARIOS.find((item) => item.id === scenarioOverride) || SCENARIOS[0];
     const idNumber = 1043 + simulationCount;
     const eventId = `EVT-${idNumber}`;
     const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
     const matchedRule = rules.find((rule) => rule.id === scenario.ruleId);
-    if (matchedRule && !matchedRule.enabled) {
+    if (matchedRule && !matchedRule.enabled && !forceMatch) {
       const unalertedPacket = {
         id: `PKT-${String(919 + packets.length - SEED_PACKETS.length + simulationCount).padStart(4, '0')}`,
         time: `${time}.042`, protocol: scenario.protocol,
@@ -523,6 +524,58 @@ function App() {
     response: 'Run demo playbook',
   }[activeTab];
 
+  const walkthroughTabs = ['overview', 'traffic', 'rules', 'detections', 'response'];
+
+  const startWalkthrough = () => {
+    const eventId = `EVT-${1043 + simulationCount}`;
+    const sshRule = rules.find((rule) => rule.id === '1001001');
+    if (sshRule && !sshRule.enabled) {
+      setRules((current) => current.map((rule) => rule.id === '1001001' ? { ...rule, enabled: true } : rule));
+    }
+    setWalkthroughEventId(eventId);
+    setWalkthroughIndex(0);
+    setWalkthroughOpen(true);
+    setPresenterOpen(true);
+    setActiveTab('overview');
+    setTrafficFilter('All');
+    setSeverityFilter('All');
+    setEventSearch('');
+    setExpandedRule(null);
+    setSelectedResponseId(eventId);
+    setModal(null);
+    setSelectedScenario('ssh');
+    setContextNote('A fresh SSH brute-force sample is being generated. The walkthrough will carry this same incident through traffic inspection, rule matching, analyst review, and simulated response.');
+    simulateThreat('ssh', true);
+  };
+
+  const setWalkthroughScene = (index) => {
+    const nextIndex = Math.max(0, Math.min(4, index));
+    const tab = walkthroughTabs[nextIndex];
+    setWalkthroughIndex(nextIndex);
+    setActiveTab(tab);
+    setModal(null);
+    if (nextIndex === 0) {
+      setTrafficFilter('All');
+      setSeverityFilter('All');
+      setExpandedRule(null);
+      setContextNote('The overview summarizes the sample incident created for this guided run.');
+    } else if (nextIndex === 1) {
+      setTrafficFilter('SSH');
+      setContextNote('The SSH filter is active. The newly generated flow is at the top of the table and can be opened in the flow inspector.');
+    } else if (nextIndex === 2) {
+      setExpandedRule('1001001');
+      setContextNote('The SSH brute-force signature is expanded. SID 1001001 is the rule linked to the sample alert.');
+    } else if (nextIndex === 3) {
+      setSeverityFilter('High');
+      setEventSearch('');
+      setContextNote('High-severity alerts are in view. The newly generated SSH event is opened so its endpoints, rule ID, and explanation can be inspected.');
+      if (walkthroughEventId) setModal({ type: 'event', eventId: walkthroughEventId });
+    } else {
+      setSelectedResponseId(walkthroughEventId);
+      setContextNote('The same SSH incident is loaded into the response playbook. All containment and audit actions remain simulated.');
+    }
+  };
+
   const onMetricClick = (destination, message, filter = 'All') => {
     setContextNote(message);
     addToast('Metric explained', message, 'info');
@@ -637,7 +690,7 @@ function App() {
               <Bell size={17} />
               {activeAlerts.length > 0 && <span className="notification-dot" />}
             </button>
-            <button className={`guide-toggle ${walkthroughOpen ? 'is-active' : ''}`} onClick={() => { setWalkthroughOpen(true); setWalkthroughIndex(0); setActiveTab('overview'); setPresenterOpen(true); setContextNote('The guided presentation is active. Follow each section and its accompanying explanation.'); }}>
+            <button className={`guide-toggle ${walkthroughOpen ? 'is-active' : ''}`} onClick={startWalkthrough}>
               <BookOpen size={15} /><span>Start walkthrough</span>
             </button>
             <button className={`guide-toggle ${presenterOpen ? 'is-active' : ''}`} onClick={() => {
@@ -690,9 +743,9 @@ function App() {
           {walkthroughOpen && <section className="walkthrough-panel" aria-label="Guided walkthrough">
             <div className="walkthrough-topline"><div><span className="context-kicker">GUIDED WALKTHROUGH</span><h2>{['Understand the overview','Inspect sample traffic','Explore detection rules','Review an alert','Follow the response'][walkthroughIndex]}</h2></div><button className="walkthrough-close" onClick={() => setWalkthroughOpen(false)}>Exit walkthrough <X size={14} /></button></div>
             <div className="walkthrough-progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow={walkthroughIndex + 1}><span style={{ width: `${((walkthroughIndex + 1) / 5) * 100}%` }} /></div>
-            <div className="walkthrough-step-copy"><span>STEP {String(walkthroughIndex + 1).padStart(2, '0')} OF 05</span><p>{['The overview brings the monitoring workspace together. Sample counters, traffic trends, detection activity, and enabled rules provide a quick view of the network security workflow.','The traffic view presents generated network flows. Compare source and destination addresses, protocols, and flow outcomes to understand what the sensor observes.','Detection rules describe the network patterns that can raise alerts. Each example includes a severity, description, signature, and unique SID.','The detection queue connects a rule match with its severity, endpoints, and supporting evidence. Review the alert context before deciding how it should be handled.','The response workspace turns an investigated alert into a visible playbook. Enrichment, containment planning, notification, and evidence preservation are demonstrated as local simulated actions.'][walkthroughIndex]}</p></div>
+            <div className="walkthrough-step-copy"><span>STEP {String(walkthroughIndex + 1).padStart(2, '0')} OF 05 · ONE INCIDENT, END TO END</span><p>{['A fresh SSH brute-force sample has been created. The overview connects the traffic signal, matching rule, alert, and response workflow that will be followed in this presentation.','The traffic view is now filtered to SSH. The new sample flow is shown with its source, destination, protocol, and flagged outcome; opening it reveals the flow metadata.','The SSH brute-force rule is expanded automatically. Its threshold condition and SID 1001001 explain why repeated failed connection attempts create a detection.','The generated SSH alert is opened automatically. Its severity, source and destination, matched rule, and explanation connect the traffic evidence to an analyst decision.','The same SSH incident is selected in the response queue. The playbook presents enrichment, containment planning, analyst notification, and evidence preservation; running it changes only local demo state.'][walkthroughIndex]}</p></div>
             <div className="walkthrough-presenter-notes"><div className="walkthrough-notes-heading"><BookOpen size={14}/><span>ON-SCREEN PRESENTATION</span></div><h3>{GUIDE_COPY[walkthroughTabs[walkthroughIndex]].title}</h3><p>{GUIDE_COPY[walkthroughTabs[walkthroughIndex]].say}</p><ul>{GUIDE_COPY[walkthroughTabs[walkthroughIndex]].points.map((point) => <li key={point}>{point}</li>)}</ul></div>
-            <div className="walkthrough-actions"><button className="button button-secondary" disabled={walkthroughIndex === 0} onClick={() => { const i = walkthroughIndex - 1; setWalkthroughIndex(i); setActiveTab(['overview','traffic','rules','detections','response'][i]); }}>Previous</button><span>{walkthroughIndex + 1} / 5</span><button className="button button-primary" onClick={() => { if (walkthroughIndex === 4) { setWalkthroughOpen(false); addToast('Walkthrough completed','You have reached the response stage. Explore any section again at your own pace.','success'); } else { const i = walkthroughIndex + 1; setWalkthroughIndex(i); setActiveTab(['overview','traffic','rules','detections','response'][i]); setContextNote('Follow the highlighted section and interact with its sample controls to explore the workflow.'); } }}>{walkthroughIndex === 4 ? 'Finish walkthrough' : 'Next step'} <ArrowRight size={14} /></button></div>
+            <div className="walkthrough-actions"><button className="button button-secondary" disabled={walkthroughIndex === 0} onClick={() => setWalkthroughScene(walkthroughIndex - 1)}>Previous</button><span>{walkthroughIndex + 1} / 5</span><button className="button button-primary" onClick={() => { if (walkthroughIndex === 4) { setWalkthroughOpen(false); setModal(null); addToast('Walkthrough completed','The SSH sample has been followed from observation through analyst review to the simulated response plan. Explore any section again at your own pace.','success'); } else { setWalkthroughScene(walkthroughIndex + 1); } }}>{walkthroughIndex === 4 ? 'Finish walkthrough' : 'Continue to next scene'} <ArrowRight size={14} /></button></div>
           </section>}
           <footer className="app-footer">
             <span><span className="footer-live-dot" /> Local prototype · sample data only</span>
