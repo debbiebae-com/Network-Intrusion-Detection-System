@@ -596,6 +596,7 @@ function App() {
     if (activeTab === 'traffic') {
       return <TrafficPage
         packets={visiblePackets}
+        walkthroughEventId={walkthroughOpen ? walkthroughEventId : null}
         total={packetTotal}
         range={chartRange}
         streamRunning={streamRunning}
@@ -616,6 +617,7 @@ function App() {
     if (activeTab === 'detections') {
       return <DetectionsPage
         events={visibleEvents}
+        walkthroughEventId={walkthroughOpen ? walkthroughEventId : null}
         allEvents={events}
         search={eventSearch}
         onSearch={setEventSearch}
@@ -749,7 +751,7 @@ function App() {
           {walkthroughOpen && <section className="walkthrough-panel" aria-label="Guided walkthrough">
             <div className="walkthrough-topline"><div><span className="context-kicker">GUIDED WALKTHROUGH</span><h2>{['Understand the overview','Inspect sample traffic','Explore detection rules','Review an alert','Follow the response'][walkthroughIndex]}</h2></div><button className="walkthrough-close" onClick={() => setWalkthroughOpen(false)}>Exit walkthrough <X size={14} /></button></div>
             <div className="walkthrough-progress" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow={walkthroughIndex + 1}><span style={{ width: `${((walkthroughIndex + 1) / 5) * 100}%` }} /></div>
-            <div className="walkthrough-step-copy"><span>STEP {String(walkthroughIndex + 1).padStart(2, '0')} OF 05 · ONE INCIDENT, END TO END</span><p>{['A fresh SSH brute-force sample has been created. The overview connects the traffic signal, matching rule, alert, and response workflow that will be followed in this presentation.','The traffic view is filtered to SSH and the generated flow inspector opens automatically. Source, destination, protocol, and flagged outcome are presented together.','The SSH brute-force rule is expanded automatically. Its threshold condition and SID 1001001 explain why repeated failed connection attempts create a detection.','The generated SSH alert is opened automatically. Its severity, source and destination, matched rule, and explanation connect the traffic evidence to an analyst decision.','The same SSH incident is selected in the response queue. The playbook presents enrichment, containment planning, analyst notification, and evidence preservation; running it changes only local demo state.'][walkthroughIndex]}</p></div>
+            <div className="walkthrough-step-copy"><span>STEP {String(walkthroughIndex + 1).padStart(2, '0')} OF 05 · ONE INCIDENT, END TO END</span><p>{['A fresh SSH brute-force sample has been created. The overview connects the traffic signal, matching rule, alert, and response workflow that will be followed in this presentation.','The traffic view is filtered to SSH. The matching flow is highlighted in the stream, with source, destination, protocol, and flagged outcome visible in the table.','The SSH brute-force rule is expanded automatically. Its threshold condition and SID 1001001 explain why repeated failed connection attempts create a detection.','The generated SSH alert is highlighted in the queue. Its severity, source and destination, matched rule, and explanation connect the traffic evidence to an analyst decision.','The same SSH incident is selected in the response queue. The playbook presents enrichment, containment planning, analyst notification, and evidence preservation; running it changes only local demo state.'][walkthroughIndex]}</p></div>
             <section className="walkthrough-deep-dive" aria-live="polite">
               <div className="walkthrough-deep-dive-head"><span>INCIDENT DEEP DIVE</span><strong>{walkthroughIncident?.id || 'SAMPLE INCIDENT'} · {walkthroughIncident?.severity || 'HIGH'} PRIORITY</strong></div>
               {walkthroughIndex === 0 && <><h3>One signal, five connected stages</h3><p>The same SSH activity is followed from the sensor boundary to a rule match, alert triage, and a controlled response plan. Each stage adds context; none independently proves that an account was compromised.</p><div className="walkthrough-evidence-grid"><div><small>SOURCE</small><strong>{walkthroughIncident?.src}</strong></div><div><small>DESTINATION</small><strong>{walkthroughIncident?.dst}:{walkthroughIncident?.dstPort}</strong></div><div><small>PROTOCOL</small><strong>{walkthroughIncident?.protocol}</strong></div><div><small>RULE ID</small><strong>SID {walkthroughIncident?.ruleId}</strong></div></div></>}
@@ -1017,7 +1019,7 @@ function ResponseActivity({ events, onNavigate, onSimulate }) {
   );
 }
 
-function TrafficPage({ packets, total, range, streamRunning, trafficFilter, onFilter, onRangeChange, onReplay, onToggleStream, onInspect, onNodeInfo, onProtocolInfo }) {
+function TrafficPage({ packets, walkthroughEventId, total, range, streamRunning, trafficFilter, onFilter, onRangeChange, onReplay, onToggleStream, onInspect, onNodeInfo, onProtocolInfo }) {
   const flagged = packets.filter((packet) => packet.result === 'Flagged').length;
   return (
     <div className="page-content traffic-page">
@@ -1041,7 +1043,7 @@ function TrafficPage({ packets, total, range, streamRunning, trafficFilter, onFi
         </div></div>
         <div className="packet-table-wrap"><div className="packet-table packet-table-head"><span>TIME</span><span>PROTOCOL</span><span>SOURCE</span><span>DESTINATION</span><span>FLOW SUMMARY</span><span>RESULT</span><span /></div>
           {packets.length === 0 ? <EmptyState title="No flows match this protocol" body="Choose another protocol filter to see the sample traffic." /> : <div className="packet-table-body">
-            {packets.map((packet) => <button key={packet.id} className="packet-table packet-row" onClick={() => onInspect(packet)}>
+            {packets.map((packet) => <button key={packet.id} className={`packet-table packet-row ${packet.eventId === walkthroughEventId ? 'walkthrough-evidence-row' : ''}`} onClick={() => onInspect(packet)}>
               <span className="packet-time mono">{packet.time}</span><span><ProtocolBadge protocol={packet.protocol} /></span><span className="mono packet-endpoint">{packet.src}</span><span className="mono packet-endpoint">{packet.dst}</span><span className="packet-summary">{packet.summary}</span><span className={`packet-result ${packet.result === 'Flagged' ? 'result-flagged' : ''}`}><i />{packet.result}</span><ChevronRight size={14} className="packet-row-chevron" />
             </button>)}
           </div>}
@@ -1087,7 +1089,7 @@ function NetworkPath({ onNodeInfo }) {
   );
 }
 
-function DetectionsPage({ events, allEvents, search, onSearch, severity, onSeverity, onOpen, onViewAll }) {
+function DetectionsPage({ events, walkthroughEventId, allEvents, search, onSearch, severity, onSeverity, onOpen, onViewAll }) {
   const activeCount = allEvents.filter((event) => IS_ACTIVE(event.status)).length;
   const highCount = allEvents.filter((event) => event.severity === 'High').length;
   const containedCount = allEvents.filter((event) => ['Contained', 'Resolved'].includes(event.status)).length;
@@ -1109,7 +1111,7 @@ function DetectionsPage({ events, allEvents, search, onSearch, severity, onSever
           </div>
           <div className="detection-list-head"><span>DETECTION / RULE</span><span>SOURCE → DESTINATION</span><span>SEVERITY</span><span>STATUS</span><span>LAST SEEN</span><span /></div>
           <div className="detection-list-body">
-            {events.length === 0 ? <EmptyState title="No alerts match" body="Try another search term or clear the severity filter." /> : events.map((event) => <DetectionRow key={event.id} event={event} onClick={() => onOpen(event.id)} />)}
+            {events.length === 0 ? <EmptyState title="No alerts match" body="Try another search term or clear the severity filter." /> : events.map((event) => <DetectionRow key={event.id} event={event} highlight={event.id === walkthroughEventId} onClick={() => onOpen(event.id)} />)}
           </div>
           <div className="detection-list-footer"><span>Showing <strong>{events.length}</strong> of {allEvents.length} detections</span><span className="detection-footer-note"><span /> Sample dataset · click a row for detail</span></div>
         </section>
@@ -1132,9 +1134,9 @@ function DetectionsPage({ events, allEvents, search, onSearch, severity, onSever
   );
 }
 
-function DetectionRow({ event, onClick }) {
+function DetectionRow({ event, highlight, onClick }) {
   return (
-    <button className="detection-row" onClick={onClick}>
+    <button className={`detection-row ${highlight ? 'walkthrough-evidence-row' : ''}`} onClick={onClick}>
       <span className="detection-title-cell"><SeverityMark severity={event.severity} /><span><strong>{event.title}</strong><small><span className="mono">SID {event.ruleId}</span> · {event.ruleName}</small></span></span>
       <span className="detection-flow-cell"><span className="mono">{event.src}</span><ArrowRight size={12} /><span className="mono">{event.dst}</span><small>{event.protocol}</small></span>
       <span><span className={`severity-pill severity-${event.severity.toLowerCase()}`}>{event.severity}</span></span>
