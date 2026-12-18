@@ -5165,3 +5165,17 @@ button:disabled {
   .app-shell.theme-dark .walkthrough-evidence-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .app-shell.theme-dark .walkthrough-deep-dive-head { flex-direction:column; }
 }
+
+
+.app-shell.theme-dark .walkthrough-evidence-row {
+  position: relative;
+  background: #173447 !important;
+  box-shadow: inset 3px 0 0 #55d4bd, inset 0 0 0 1px #398e86;
+}
+.app-shell.theme-dark .walkthrough-evidence-row:hover {
+  background: #1b4052 !important;
+}
+.app-shell.theme-dark .walkthrough-step-2 .packet-panel,
+.app-shell.theme-dark .walkthrough-step-4 .detection-list-panel {
+  scroll-margin-top: 96px;
+}
