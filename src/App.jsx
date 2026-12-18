@@ -586,7 +586,7 @@ function App() {
       setContextNote('High-severity alerts are in view. The generated SSH detection is highlighted in the queue so its source, destination, matched rule, and analyst status can be reviewed in context.');
     } else {
       setSelectedResponseId(walkthroughEventId);
-      setWalkthroughActionNote('ACTION RUNNING · The incident is selected and the simulated response playbook is being executed. Review the audit trail to see the recorded outcome.');
+      setWalkthroughActionNote('ACTION COMPLETED · The simulated playbook has run. The incident status, analyst notification, containment record, and audit trail now show the outcome. No real network control was changed.');
       setContextNote('The same SSH incident is loaded into the response playbook. All containment and audit actions remain simulated.');
       runPlaybook();
     }
