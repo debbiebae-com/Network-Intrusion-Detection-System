@@ -4873,3 +4873,14 @@ button:disabled {
 .button-primary:hover:not(:disabled){background:#385d84;box-shadow:none}
 .rules-intro-card,.response-policy-banner{background:#fafbfc}
 .context-explainer,.walkthrough-panel{border-radius:7px;box-shadow:none}
+
+
+/* Self-presenting guided walkthrough */
+.walkthrough-presenter-notes{margin-top:15px;padding:15px 16px;background:#f7f9fc;border:1px solid #e2e8ef;border-left:3px solid #647b9b;border-radius:7px}
+.walkthrough-notes-heading{display:flex;align-items:center;gap:7px;color:#74839a;font-size:9px;font-weight:800;letter-spacing:1px}
+.walkthrough-presenter-notes h3{margin:9px 0 5px;color:#27364b;font:700 14px/1.4 var(--heading)}
+.walkthrough-presenter-notes>p{margin:0;color:#43546a;font-size:11px;line-height:1.7}
+.walkthrough-presenter-notes ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 0;padding:11px 0 0;border-top:1px solid #e5eaf0;list-style:none}
+.walkthrough-presenter-notes li{position:relative;padding-left:12px;color:#68778a;font-size:10px;line-height:1.55}
+.walkthrough-presenter-notes li:before{content:"";position:absolute;left:0;top:5px;width:5px;height:5px;border-radius:50%;background:#7890ae}
+@media(max-width:700px){.walkthrough-presenter-notes ul{grid-template-columns:1fr;gap:7px}}
